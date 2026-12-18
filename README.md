@@ -163,7 +163,9 @@ for automation identities. `DPM_PROTECTED_ALIASES` defaults to `production`.
 ## Governance boundary
 
 `prompt_versions` contains immutable prompt payloads. `governance_events` is an append-only log for
-aliases, tags, change requests, approvals, promotions, tombstones, role assignments, and audit.
+aliases, tags, change requests, approvals, promotions, archived versions, role assignments, and
+audit history. Archiving hides a version from normal use without physically deleting its immutable
+payload, preserving evidence of what existed and who retired it.
 Current state is derived from that log, so a workflow mutation is a single durable append rather
 than a multi-table transaction. Direct UC administrators remain privileged operators; ordinary
 users interact through the App, which enforces policy and records the authenticated actor.

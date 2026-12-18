@@ -17,7 +17,7 @@ Deploy the demo to your own Databricks workspace and use the App URL returned by
 | MLflow compatibility | The SDK returns MLflow `PromptVersion` objects and follows the OSS `register_prompt`, `load_prompt`, alias, tag, model-config, and search patterns. |
 | Governed promotion | Editors submit evidence-bearing change requests; approvers approve or reject; protected aliases require an approver or administrator. |
 | Separation of duties | A non-admin requester cannot approve their own promotion request. |
-| Auditability | Authoring, role, review, decision, alias, tag, model-config, and deletion events record the authenticated actor and reason. |
+| Auditability | Authoring, role, review, decision, alias, tag, model-config, and version-archive events record the authenticated actor and reason. |
 | Unity Catalog persistence | Immutable prompt payloads and append-only governance events are stored in governed Delta tables. |
 | Migration path | Changing `configure(backend="uc-app")` to `configure(backend="mlflow")` selects the future native MLflow registry backend. |
 
@@ -38,8 +38,9 @@ flowchart LR
 
 The App service principal has access only to the configured warehouse and registry tables. Prompt
 content is immutable in `prompt_versions`. Mutable state—including aliases, tags, reviews,
-approvals, roles, tombstones, and audit history—is represented by append-only events in
-`governance_events`.
+approvals, roles, archived versions, and audit history—is represented by append-only events in
+`governance_events`. Archiving retires a version from normal use but keeps its immutable content
+and the archive action for audit.
 
 ## Demo preparation
 

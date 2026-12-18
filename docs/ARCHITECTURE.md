@@ -32,13 +32,16 @@ tags, response schemas, model configuration, content hashes, creators, and creat
 
 An append-only event log containing:
 
-- Alias creation, movement, deletion, and rollback.
-- Prompt and version tag changes.
-- Model configuration changes.
-- Change-request submission, approval, rejection, and promotion.
-- Version tombstones.
-- Role assignments.
-- The authenticated actor, reason, before/after values, and timestamps used by the audit UI.
+- **Aliases:** which version names such as `staging` or `production` currently select, including
+  movements, removals, and rollbacks.
+- **Tags:** descriptive key/value labels added to a prompt or a specific version.
+- **Model settings:** changes to model parameters associated with a prompt version.
+- **Reviews:** promotion requests, supporting evidence, approvals, rejections, and final promotion.
+- **Archived versions:** versions retired from normal use while their immutable content remains
+  available for audit. The internal event name is `prompt.version.deleted`; no UC row is physically
+  deleted.
+- **Roles:** assignments of editor, approver, and administrator permissions.
+- **Audit details:** the authenticated actor, reason, previous and new values, and event timestamp.
 
 Current aliases, reviews, tags, roles, and audit timelines are projections over this log. A workflow
 change therefore requires one durable append instead of coordinating Lakebase and UC or assuming a
@@ -63,7 +66,8 @@ each governance event.
 
 ## Consistency and performance
 
-- Immutable version rows are never updated; deletion is represented by a tombstone event.
+- Immutable version rows are never updated or physically deleted. Retiring a version appends an
+  archive event that hides it from normal listing, loading, and alias resolution.
 - Alias and governance state changes are single append-only writes.
 - Integer versions use `MAX(version) + 1`, Delta `MERGE`, verification, and bounded retry.
 - The implementation targets human-scale authoring, not a high-throughput OLTP workload.
