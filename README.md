@@ -17,7 +17,31 @@ This test implementation provides:
 - Unity Catalog managed Delta tables as the sole durable registry and governance system of record.
 - A replaceable SDK backend so agent code can later switch to native `mlflow.genai` prompt APIs.
 
-See [architecture](docs/ARCHITECTURE.md) and the [executable conformance matrix](docs/CONFORMANCE.md).
+## Documentation
+
+- [Architecture and governance model](docs/ARCHITECTURE.md)
+- [Customer demo: capability, versioning, and governed promotion](docs/DEMO.md)
+- [Executable conformance matrix](docs/CONFORMANCE.md)
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+    User[Prompt author or approver] --> App[Databricks App\nManagement UX]
+    Agent[Agent or RAG application] --> SDK[MLflow-shaped SDK]
+    SDK --> API[Prompt Management API]
+    App --> API
+    API --> WH[Databricks SQL warehouse]
+    WH --> Versions[UC prompt_versions\nimmutable payloads]
+    WH --> Events[UC governance_events\nappend-only state and audit]
+    Agent --> MLflow[MLflow tracing and evaluation]
+```
+
+Unity Catalog is the sole durable system of record. The App provides the Langfuse-style authoring
+and review experience; the SDK preserves MLflow prompt objects and `prompts:/` URIs; MLflow continues
+to provide evaluation and tracing. See the [architecture guide](docs/ARCHITECTURE.md) for the trust
+boundary and the [demo guide](docs/DEMO.md) for a complete walkthrough based on the official
+Databricks Prompt Registry beta and OSS MLflow Prompt Registry examples.
 
 ## Agent integration
 
