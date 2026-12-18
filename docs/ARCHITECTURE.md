@@ -48,7 +48,7 @@ cross-table transaction.
 
 The Databricks App remains the policy and user-experience layer. It provides the Langfuse-style
 prompt browser/editor, version history, comparison, variable preview, labels, and no-redeploy
-promotion flow. It adds the governance Paradigm is seeking: protected aliases, editor/approver/admin
+promotion flow. It adds enterprise governance controls: protected aliases, editor/approver/admin
 roles, evidence-bearing reviews, separation of duties, and attributable audit history.
 
 The first authenticated user in a fresh deployment becomes bootstrap administrator. The initial

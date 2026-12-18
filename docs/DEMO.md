@@ -5,9 +5,7 @@ Databricks features: a Databricks App, a SQL warehouse, and Unity Catalog manage
 keeps the prompt programming model close to the Databricks Prompt Registry beta and OSS MLflow
 Prompt Registry while adding an explicit review and approval workflow.
 
-The deployed demo is available at:
-
-<https://prompt-management-7474653063456586.aws.databricksapps.com>
+Deploy the demo to your own Databricks workspace and use the App URL returned by the deployment.
 
 ## What the demo proves
 
@@ -47,11 +45,11 @@ approvals, roles, tombstones, and audit history—is represented by append-only 
 
 ### Workspace resources
 
-- Databricks CLI profile: `fevm-sdonohoo-demotest`
-- App: `prompt-management`
-- SQL warehouse: `a93249c300d3b181`
-- Prompt versions: `sdonohoo_demotest_catalog.prompt_management.prompt_versions`
-- Governance events: `sdonohoo_demotest_catalog.prompt_management.governance_events`
+- Databricks CLI profile: `<profile>`
+- App: `<app-name>`
+- SQL warehouse: `<warehouse-id>`
+- Prompt versions: `<catalog>.prompt_management.prompt_versions`
+- Governance events: `<catalog>.prompt_management.governance_events`
 
 ### Personas
 
@@ -70,7 +68,7 @@ Use a unique name when repeating the demo because versions are intentionally imm
 numbers are never reused:
 
 ```text
-paradigm.demo.rag-answer
+example.demo.rag-answer
 ```
 
 If the prompt already exists, continue from its next version or add a date suffix.
@@ -92,7 +90,7 @@ explicit Databricks-governed role rather than a convention around a label.
 
 As the author, select **Prompts** → **New prompt** and enter:
 
-- **Name:** `paradigm.demo.rag-answer`
+- **Name:** `example.demo.rag-answer`
 - **Prompt type:** Chat messages (JSON)
 - **Template:**
 
@@ -110,7 +108,7 @@ As the author, select **Prompts** → **New prompt** and enter:
 ```
 
 - **Commit message:** `Initial grounded RAG prompt`
-- **Version tags:** `{"task":"rag","owner":"wts-paradigm"}`
+- **Version tags:** `{"task":"rag","owner":"prompt-platform-team"}`
 - **Model configuration:** `{"model_name":"databricks-meta-llama-3-3-70b-instruct","temperature":0.2}`
 - **Response format:** leave empty for the first version.
 
@@ -145,7 +143,7 @@ insufficient, say that you do not have enough information.
 Use:
 
 - **Commit message:** `Add abstention behavior and concise response policy`
-- **Version tags:** `{"task":"rag","owner":"wts-paradigm","candidate":"true"}`
+- **Version tags:** `{"task":"rag","owner":"prompt-platform-team","candidate":"true"}`
 - **Response format:**
 
 ```json
@@ -242,12 +240,12 @@ from databricks_prompt_management import configure, genai
 
 configure(
     backend="uc-app",
-    base_url="https://prompt-management-7474653063456586.aws.databricksapps.com",
+    base_url="https://<app-hostname>",
     token="<databricks-oauth-token>",
 )
 
 with mlflow.start_span("answer-request"):
-    prompt = genai.load_prompt("prompts:/paradigm.demo.rag-answer@production")
+    prompt = genai.load_prompt("prompts:/example.demo.rag-answer@production")
     messages = prompt.format(
         context="Databricks uses Unity Catalog to govern data and AI assets.",
         question="What governs the assets?",
@@ -268,9 +266,9 @@ Acquire a short-lived workspace token without printing it:
 
 ```bash
 export DATABRICKS_TOKEN="$(
-  databricks auth token fevm-sdonohoo-demotest -o json | jq -r .access_token
+  databricks auth token --profile <profile> -o json | jq -r .access_token
 )"
-export DATABRICKS_PROMPT_MANAGEMENT_URL="https://prompt-management-7474653063456586.aws.databricksapps.com"
+export DATABRICKS_PROMPT_MANAGEMENT_URL="https://<app-hostname>"
 ```
 
 Then run the same operations used in the official registry examples:
@@ -286,13 +284,13 @@ configure(
     token=os.environ["DATABRICKS_TOKEN"],
 )
 
-name = "paradigm.demo.rag-answer"
+name = "example.demo.rag-answer"
 
 v1 = genai.register_prompt(
     name=name,
     template="Answer the question using only this context:\n{{context}}\n\n{{question}}",
     commit_message="Initial grounded prompt",
-    tags={"task": "rag", "owner": "wts-paradigm"},
+    tags={"task": "rag", "owner": "prompt-platform-team"},
 )
 
 v2 = genai.register_prompt(
@@ -362,20 +360,20 @@ client = configure(
 enable_mlflow_compat(client)
 
 prompt = mlflow.genai.register_prompt(
-    name="paradigm.demo.compat-example",
+    name="example.demo.compat-example",
     template="Answer {{question}} using {{context}}",
     commit_message="Registered through mlflow.genai",
     tags={"task": "rag"},
 )
 
 mlflow.genai.set_prompt_alias(
-    name="paradigm.demo.compat-example",
+    name="example.demo.compat-example",
     alias="staging",
     version=prompt.version,
 )
 
 loaded = mlflow.genai.load_prompt(
-    "prompts:/paradigm.demo.compat-example@staging"
+    "prompts:/example.demo.compat-example@staging"
 )
 print(loaded.format(question="Why governance?", context="To control promotion."))
 
@@ -399,8 +397,8 @@ SELECT
   created_at,
   commit_message,
   content_hash
-FROM sdonohoo_demotest_catalog.prompt_management.prompt_versions
-WHERE prompt_name = 'paradigm.demo.rag-answer'
+FROM your_catalog.prompt_management.prompt_versions
+WHERE prompt_name = 'example.demo.rag-answer'
 ORDER BY version;
 ```
 
@@ -412,9 +410,9 @@ SELECT
   actor,
   reason,
   occurred_at
-FROM sdonohoo_demotest_catalog.prompt_management.governance_events
-WHERE aggregate_id LIKE 'paradigm.demo.rag-answer%'
-   OR payload_json LIKE '%paradigm.demo.rag-answer%'
+FROM your_catalog.prompt_management.governance_events
+WHERE aggregate_id LIKE 'example.demo.rag-answer%'
+   OR payload_json LIKE '%example.demo.rag-answer%'
 ORDER BY occurred_at;
 ```
 
@@ -428,14 +426,14 @@ Application code uses the package namespace rather than a private prompt represe
 from databricks_prompt_management import configure, genai
 
 configure(backend="uc-app", base_url="https://<app>")
-prompt = genai.load_prompt("prompts:/paradigm.demo.rag-answer@production")
+prompt = genai.load_prompt("prompts:/example.demo.rag-answer@production")
 ```
 
 If native Prompt Registry becomes an approved dependency, switch the backend:
 
 ```python
 configure(backend="mlflow")
-prompt = genai.load_prompt("prompts:/paradigm.demo.rag-answer@production")
+prompt = genai.load_prompt("prompts:/example.demo.rag-answer@production")
 ```
 
 The governance workflow is intentionally outside the MLflow-compatible namespace, so adopting a
