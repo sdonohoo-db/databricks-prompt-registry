@@ -1,0 +1,18 @@
+command:
+  - python
+  - -m
+  - databricks_prompt_management.server
+env:
+  - name: LAKEBASE_ENDPOINT
+    valueFrom: postgres
+  - name: DPM_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: DPM_UC_APPROVED_TABLE
+    valueFrom: approved-prompts
+  - name: DPM_UC_AUDIT_TABLE
+    valueFrom: audit-events
+  - name: DPM_DATABASE_SCHEMA
+    value: prompt_management
+  - name: DPM_PROTECTED_ALIASES
+    value: production
+

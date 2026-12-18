@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prompt Management</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">PM</span>
+        <div><strong>Prompt Management</strong><small>Governed registry</small></div>
+      </div>
+      <nav>
+        <button class="nav active" data-view="prompts">Prompts</button>
+        <button class="nav" data-view="reviews">Reviews</button>
+        <button class="nav" data-view="audit">Audit</button>
+        <button class="nav" data-view="admin">Access</button>
+      </nav>
+      <div id="identity" class="identity">Loading identity…</div>
+    </header>
+
+    <main>
+      <section id="prompts-view" class="view active">
+        <aside class="sidebar">
+          <div class="sidebar-title">
+            <div><h2>Prompts</h2><span id="prompt-count" class="muted"></span></div>
+            <button id="new-prompt" class="primary">New prompt</button>
+          </div>
+          <input id="prompt-search" type="search" placeholder="Search prompts" aria-label="Search prompts" />
+          <div id="prompt-list" class="prompt-list loading">Loading…</div>
+        </aside>
+        <section id="prompt-detail" class="detail empty-state">
+          <div><h2>Select a prompt</h2><p>Inspect versions, compare changes, test variables, and promote aliases.</p></div>
+        </section>
+      </section>
+
+      <section id="reviews-view" class="view page">
+        <div class="page-heading"><div><h1>Promotion reviews</h1><p>Approve or reject protected-alias changes with attributable evidence.</p></div></div>
+        <div id="reviews-list" class="cards loading">Loading…</div>
+      </section>
+
+      <section id="audit-view" class="view page">
+        <div class="page-heading"><div><h1>Audit history</h1><p>Immutable authoring, governance, and promotion events.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Time</th><th>Event</th><th>Actor</th><th>Resource</th><th>Reason</th></tr></thead><tbody id="audit-list"></tbody></table></div>
+      </section>
+
+      <section id="admin-view" class="view page">
+        <div class="page-heading"><div><h1>Access roles</h1><p>Assign prompt-management roles to authenticated Databricks users.</p></div></div>
+        <form id="role-form" class="card two-col">
+          <label>User email<input id="role-subject" type="email" required placeholder="user@example.com" /></label>
+          <label>Role<select id="role-value"><option>viewer</option><option>editor</option><option>approver</option><option>admin</option></select></label>
+          <div class="card-actions"><button class="primary" type="submit">Assign role</button></div>
+          <p id="role-error" class="error"></p>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>User</th><th>Role</th><th>Assigned by</th><th>Assigned</th></tr></thead><tbody id="role-list"></tbody></table></div>
+      </section>
+    </main>
+
+    <dialog id="prompt-dialog">
+      <form method="dialog" id="prompt-form">
+        <div class="dialog-heading"><div><h2 id="dialog-title">Create prompt</h2><p>Saving creates an immutable version.</p></div><button value="cancel" class="icon" aria-label="Close">×</button></div>
+        <label>Name<input id="form-name" required placeholder="rag-answer" /></label>
+        <label>Prompt type<select id="form-type"><option value="text">Text</option><option value="chat">Chat messages (JSON)</option></select></label>
+        <label>Template<textarea id="form-template" required rows="12" placeholder="Answer using this context: {{context}}"></textarea></label>
+        <div class="two-col">
+          <label>Commit message<input id="form-message" placeholder="Explain the change" /></label>
+          <label>Version tags (JSON)<input id="form-tags" value="{}" /></label>
+        </div>
+        <label>Model configuration (JSON)<textarea id="form-config" rows="4" placeholder='{"model_name":"...","temperature":0.2}'></textarea></label>
+        <label>Response format (JSON Schema)<textarea id="form-response" rows="4" placeholder='{"type":"object","properties":{...}}'></textarea></label>
+        <p id="form-error" class="error" role="alert"></p>
+        <div class="dialog-actions"><button value="cancel">Cancel</button><button type="submit" value="default" class="primary">Save version</button></div>
+      </form>
+    </dialog>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
+
