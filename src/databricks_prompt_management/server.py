@@ -5,10 +5,8 @@ import os
 import uvicorn
 
 from databricks_prompt_management.api import create_app
-from databricks_prompt_management.uc_mirror import start_background_mirror
 
 app = create_app()
-_mirror_thread = start_background_mirror()
 
 
 def main() -> None:

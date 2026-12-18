@@ -46,30 +46,19 @@ def resolve_principal(
     elif not deployed:
         role = x_prompt_management_role or "admin"
     else:
-        from sqlalchemy import func, select
+        from databricks_prompt_management.repository import get_repository
+        from databricks_prompt_management.service import RegistryService
 
-        from databricks_prompt_management.database import get_session_factory
-        from databricks_prompt_management.models import RoleAssignmentRow
-
-        session = get_session_factory()()
-        try:
-            assignment = session.get(RoleAssignmentRow, normalized)
-            if assignment:
-                role = assignment.role
-            elif session.scalar(select(func.count()).select_from(RoleAssignmentRow)) == 0:
-                # App ACLs should initially expose the app only to its installer. That first
-                # authenticated user becomes the bootstrap administrator and can assign roles.
-                session.add(
-                    RoleAssignmentRow(
-                        subject=normalized,
-                        role="admin",
-                        assigned_by="first-user-bootstrap",
-                    )
-                )
-                session.commit()
-                role = "admin"
-            else:
-                role = "viewer"
-        finally:
-            session.close()
+        service = RegistryService(get_repository())
+        assignment = service.role_for(normalized)
+        if assignment:
+            role = assignment
+        elif not get_repository().list_events(aggregate_type="role_assignment"):
+            # App ACLs should initially expose the app only to its installer. That first
+            # authenticated user becomes the bootstrap administrator and can assign roles.
+            bootstrap = Principal(subject="first-user-bootstrap", role="admin")
+            service.set_role(normalized, "admin", bootstrap)
+            role = "admin"
+        else:
+            role = "viewer"
     return Principal(subject=subject, role=role)

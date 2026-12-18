@@ -5,17 +5,17 @@ from fastapi.testclient import TestClient
 
 from databricks_prompt_management.api import create_app
 from databricks_prompt_management.client import PromptManagementClient
-from databricks_prompt_management.database import reset_database_caches
+from databricks_prompt_management.repository import reset_repository_cache
 
 
 @pytest.fixture
 def app(tmp_path, monkeypatch):
     monkeypatch.setenv("DPM_DATABASE_URL", f"sqlite:///{tmp_path / 'registry.db'}")
     monkeypatch.delenv("DATABRICKS_APP_NAME", raising=False)
-    reset_database_caches()
+    reset_repository_cache()
     application = create_app()
     yield application
-    reset_database_caches()
+    reset_repository_cache()
 
 
 @pytest.fixture

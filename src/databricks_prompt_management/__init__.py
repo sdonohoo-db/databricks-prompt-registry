@@ -1,25 +1,47 @@
-"""MLflow-shaped client API for the governed prompt registry."""
+"""MLflow-shaped client API for governed prompt registries."""
 
+import os
+from typing import Any
+
+from databricks_prompt_management.backends import NativeMlflowPromptClient
 from databricks_prompt_management.client import PromptManagementClient
 from databricks_prompt_management.mlflow_compat import (
     disable_mlflow_compat,
     enable_mlflow_compat,
 )
 
-_default_client: PromptManagementClient | None = None
+_default_client: Any | None = None
 
 
-def get_client() -> PromptManagementClient:
+def get_client():
     global _default_client
     if _default_client is None:
-        _default_client = PromptManagementClient.from_environment()
+        backend = os.getenv("DATABRICKS_PROMPT_BACKEND", "uc-app")
+        if backend == "uc-app":
+            _default_client = PromptManagementClient.from_environment()
+        elif backend == "mlflow":
+            _default_client = NativeMlflowPromptClient.from_environment()
+        else:
+            raise ValueError(f"Unsupported DATABRICKS_PROMPT_BACKEND: {backend}")
     return _default_client
 
 
-def configure(*, base_url: str, token: str | None = None) -> PromptManagementClient:
+def configure(
+    *,
+    backend: str = "uc-app",
+    base_url: str | None = None,
+    token: str | None = None,
+):
     """Configure the process-wide client used by fluent functions."""
     global _default_client
-    _default_client = PromptManagementClient(base_url=base_url, token=token)
+    if backend == "uc-app":
+        if not base_url:
+            raise ValueError("base_url is required for the uc-app backend")
+        _default_client = PromptManagementClient(base_url=base_url, token=token)
+    elif backend == "mlflow":
+        _default_client = NativeMlflowPromptClient()
+    else:
+        raise ValueError(f"Unsupported prompt backend: {backend}")
     return _default_client
 
 
@@ -73,6 +95,7 @@ def delete_prompt_model_config(*args, **kwargs):
 
 __all__ = [
     "PromptManagementClient",
+    "NativeMlflowPromptClient",
     "configure",
     "delete_prompt_alias",
     "delete_prompt_model_config",

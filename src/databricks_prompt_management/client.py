@@ -28,6 +28,8 @@ class PromptManagementError(RuntimeError):
 class PromptManagementClient:
     """Client with an MLflow-shaped prompt API and MLflow-compatible return objects."""
 
+    backend_name = "uc-app"
+
     def __init__(
         self,
         base_url: str,
@@ -108,6 +110,7 @@ class PromptManagementClient:
         )
         # Preserve the governed content identity without changing MLflow's public constructor.
         entity._dpm_content_hash = payload.get("content_hash")
+        entity._dpm_registry_backend = "uc-app"
         return entity
 
     def register_prompt(
@@ -372,6 +375,7 @@ class PromptManagementClient:
             "prompt.aliases": json.dumps(prompt.aliases),
             "prompt.uri": prompt.uri,
             "prompt.content_hash": getattr(prompt, "_dpm_content_hash", None),
+            "prompt.registry_backend": getattr(prompt, "_dpm_registry_backend", "uc-app"),
         }
         for key, value in attributes.items():
             if value is not None:

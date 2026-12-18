@@ -52,12 +52,12 @@ def test_deployed_first_user_bootstrap_and_role_assignment(tmp_path, monkeypatch
     from fastapi.testclient import TestClient
 
     from databricks_prompt_management.api import create_app
-    from databricks_prompt_management.database import reset_database_caches
+    from databricks_prompt_management.repository import reset_repository_cache
 
     monkeypatch.setenv("DPM_DATABASE_URL", f"sqlite:///{tmp_path / 'deployed.db'}")
     monkeypatch.setenv("DATABRICKS_APP_NAME", "prompt-management")
     monkeypatch.delenv("DPM_ADMINS", raising=False)
-    reset_database_caches()
+    reset_repository_cache()
     deployed = create_app()
 
     first = TestClient(deployed, headers={"x-forwarded-email": "installer@example.com"})
@@ -72,4 +72,4 @@ def test_deployed_first_user_bootstrap_and_role_assignment(tmp_path, monkeypatch
     assert author.get("/api/v1/whoami").json()["role"] == "editor"
     stranger = TestClient(deployed, headers={"x-forwarded-email": "stranger@example.com"})
     assert stranger.get("/api/v1/whoami").json()["role"] == "viewer"
-    reset_database_caches()
+    reset_repository_cache()
