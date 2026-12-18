@@ -14,7 +14,7 @@ _ACTIVE: CompatibilityHandle | None = None
 
 @dataclass
 class CompatibilityHandle:
-    client: PromptManagementClient
+    client: Any
     originals: list[tuple[Any, str, Any]]
 
     def disable(self) -> None:
@@ -33,7 +33,7 @@ def _patch(handle: CompatibilityHandle, target: Any, name: str, replacement: Any
 
 
 def enable_mlflow_compat(
-    client: PromptManagementClient | None = None,
+    client: Any | None = None,
 ) -> CompatibilityHandle:
     """Route only MLflow prompt-registry APIs to Prompt Management Support."""
     global _ACTIVE

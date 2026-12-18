@@ -22,10 +22,11 @@ The executable conformance cases are in `tests/test_documented_examples.py` and
 | UI create/version/history/compare/preview | Implemented; HTTP-smoke-tested |
 | Governed promotion and separation of duties | Implemented and tested |
 | Attributable audit history | Implemented and tested |
-| UC approved-version and audit mirror | Implemented; requires workspace validation |
+| UC immutable-version and append-only governance tables | Implemented; requires workspace validation |
+| Pluggable UC App and native MLflow SDK backends | Implemented and tested |
 | MLflow evaluation/optimization | Continues through MLflow; external-model examples not run locally |
 | LLM Playground model execution | Not included in this test version; preview rendering is included |
 
-Live Databricks validation requires a user-selected profile, Lakebase branch/database, SQL warehouse,
-and UC catalog. No profile is selected automatically.
+Live Databricks validation requires a user-selected profile, SQL warehouse, and UC catalog. No
+profile is selected automatically.
 

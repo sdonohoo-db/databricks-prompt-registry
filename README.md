@@ -14,10 +14,34 @@ This test implementation provides:
 - A management UI for creation, history, comparison, variable preview, promotion reviews, and audit.
 - Protected aliases, editor/approver/admin roles, separation of duties, evidence-bearing change
   requests, and attributable audit events.
-- Lakebase as the operational store and an asynchronous Unity Catalog Delta mirror for approved
-  production versions and audit events.
+- Unity Catalog managed Delta tables as the sole durable registry and governance system of record.
+- A replaceable SDK backend so agent code can later switch to native `mlflow.genai` prompt APIs.
 
-See [architecture](docs/ARCHITECTURE.md) and the [executable conformance matrix](docs/CONFORMANCE.md).
+## Documentation
+
+- [Architecture and governance model](docs/ARCHITECTURE.md)
+- [Customer demo: capability, versioning, and governed promotion](docs/DEMO.md)
+- [Executable conformance matrix](docs/CONFORMANCE.md)
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+    User[Prompt author or approver] --> App[Databricks App\nManagement UX]
+    Agent[Agent or RAG application] --> SDK[MLflow-shaped SDK]
+    SDK --> API[Prompt Management API]
+    App --> API
+    API --> WH[Databricks SQL warehouse]
+    WH --> Versions[UC prompt_versions\nimmutable payloads]
+    WH --> Events[UC governance_events\nappend-only state and audit]
+    Agent --> MLflow[MLflow tracing and evaluation]
+```
+
+Unity Catalog is the sole durable system of record. The App provides the Langfuse-style authoring
+and review experience; the SDK preserves MLflow prompt objects and `prompts:/` URIs; MLflow continues
+to provide evaluation and tracing. See the [architecture guide](docs/ARCHITECTURE.md) for the trust
+boundary and the [demo guide](docs/DEMO.md) for a complete walkthrough based on the official
+Databricks Prompt Registry beta and OSS MLflow Prompt Registry examples.
 
 ## Agent integration
 
@@ -25,16 +49,39 @@ Only the prompt-registry import changes. Normal MLflow tracing and evaluation re
 
 ```python
 import mlflow
-from databricks_prompt_management import configure, load_prompt
+from databricks_prompt_management import configure, genai
 
 configure(base_url="https://<prompt-management-app>")
-prompt = load_prompt("prompts:/rag-answer@production")
+prompt = genai.load_prompt("prompts:/rag-answer@production")
 
 with mlflow.start_span("answer"):
     messages = prompt.format(context="...", question="...")
 ```
 
 The returned object is `mlflow.entities.model_registry.PromptVersion`, not a private replacement.
+
+The SDK has two backends:
+
+```python
+# Customer-installed Databricks App + Unity Catalog implementation.
+configure(backend="uc-app", base_url="https://<prompt-management-app>")
+
+# Future migration to the native MLflow/Databricks registry.
+configure(backend="mlflow")
+```
+
+The same `genai.load_prompt()`, `register_prompt()`, alias, tag, model-config, and search calls are
+used with either backend. Governance-specific operations remain separate:
+
+```python
+from databricks_prompt_management import governance
+
+review = governance.submit_for_review(
+    "rag-answer",
+    prompt.version,
+    evidence={"mlflow_run_id": run.info.run_id, "quality": 0.94},
+)
+```
 
 For notebooks or applications that must run the published MLflow examples unchanged, enable the
 opt-in compatibility adapter at process startup:
@@ -64,19 +111,18 @@ uv run pytest
 ```
 
 Local development defaults to `sqlite:///./prompt_management.db` and treats the local user as an
-administrator. Override with `DPM_DATABASE_URL` and local identity headers when needed.
+administrator. SQLite implements the same immutable-version and append-only-event model used in
+Unity Catalog.
 
 ## Databricks deployment
 
 Prerequisites:
 
-1. A selected Lakebase project, branch, and database. Do not silently use `production`; choose the
-   target deliberately.
-2. A SQL warehouse.
-3. A Unity Catalog catalog where the installer can create a schema and Delta tables.
-4. Databricks CLI authentication using an explicitly selected profile.
+1. A SQL warehouse.
+2. A Unity Catalog catalog where the installer can create a schema and two managed Delta tables.
+3. Databricks CLI authentication using an explicitly selected profile.
 
-Create the UC mirror tables first:
+Create the UC registry tables first:
 
 ```bash
 uv run databricks-prompt-management bootstrap-uc \
@@ -91,8 +137,6 @@ Set bundle variables in `.databricks/bundle/dev/variable-overrides.json` (uncomm
 ```json
 {
   "app_name": "pm-yourname",
-  "lakebase_branch": "projects/<project>/branches/<branch>",
-  "lakebase_database": "projects/<project>/branches/<branch>/databases/<database>",
   "warehouse_id": "<warehouse-id>",
   "uc_catalog": "<catalog>",
   "uc_schema": "prompt_management"
@@ -106,8 +150,8 @@ databricks bundle validate --strict --target dev --profile <profile>
 databricks apps deploy --target dev --profile <profile>
 ```
 
-The deployment binds the Lakebase database, warehouse, and the two pre-created UC tables. The App
-service principal creates and owns its `prompt_management` Lakebase schema on first startup.
+The deployment binds the warehouse and the two pre-created UC tables. The App service principal
+receives `CAN_USE` on the warehouse and `MODIFY` on the tables through App resource bindings.
 
 On a new deployment, the first authenticated user becomes the bootstrap administrator. Restrict
 the App's initial `CAN_USE` ACL to the installer, open **Access**, and assign `editor`, `approver`,
@@ -118,15 +162,20 @@ for automation identities. `DPM_PROTECTED_ALIASES` defaults to `production`.
 
 ## Governance boundary
 
-Lakebase is the transaction boundary for versions, reviews, aliases, and the local audit outbox.
-The UC mirror is intentionally asynchronous: failed exports remain unmarked in Lakebase and retry.
-Every production alias move exports both the immutable approved payload and its audit event. Direct
-database administrators remain privileged operators; ordinary users interact only through the App.
+`prompt_versions` contains immutable prompt payloads. `governance_events` is an append-only log for
+aliases, tags, change requests, approvals, promotions, tombstones, role assignments, and audit.
+Current state is derived from that log, so a workflow mutation is a single durable append rather
+than a multi-table transaction. Direct UC administrators remain privileged operators; ordinary
+users interact through the App, which enforces policy and records the authenticated actor.
+
+Per-prompt integer versions are allocated by the App using `MAX(version) + 1`, a Delta `MERGE`, and
+conflict verification/retry. This is designed for human-scale prompt authoring rather than an OLTP
+write workload. Runtime alias lookups use MLflow-compatible caching to reduce warehouse traffic.
 
 ## Current scope
 
-This test version implements the documented core Prompt Registry behavior. It does not replace the
-managed MLflow UI, automatically run an LLM in the playground, or implement prompt optimization.
-MLflow evaluation and optimization continue to run through MLflow; their results can be attached as
-promotion evidence.
+This test version implements the documented core Prompt Registry behavior and a Langfuse-style
+management surface for prompt history, comparison, preview, labels, and promotion reviews. It does
+not automatically run an LLM in the playground or implement prompt optimization. MLflow evaluation
+and optimization continue through MLflow; their results can be attached as promotion evidence.
 

@@ -3,6 +3,8 @@ from __future__ import annotations
 from mlflow.entities.model_registry import PromptModelConfig, PromptVersion
 from pydantic import BaseModel
 
+from databricks_prompt_management import genai
+
 
 def test_databricks_beta_quick_start(client):
     prompt = client.register_prompt(
@@ -18,6 +20,16 @@ def test_databricks_beta_quick_start(client):
     assert prompt.format(question="How do I reset my password?").endswith(
         "How do I reset my password?"
     )
+
+
+def test_genai_namespace_uses_configured_backend(client, monkeypatch):
+    import databricks_prompt_management
+
+    monkeypatch.setattr(databricks_prompt_management, "_default_client", client)
+    created = genai.register_prompt("namespace-test", "Hello {{name}}")
+    loaded = genai.load_prompt("prompts:/namespace-test/1", cache_ttl_seconds=0)
+    assert loaded.version == created.version
+    assert loaded.format(name="Ada") == "Hello Ada"
 
 
 def test_simple_and_conversation_prompts(client):

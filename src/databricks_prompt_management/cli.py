@@ -11,7 +11,7 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default="0.0.0.0")
     serve.add_argument("--port", type=int, default=int(os.getenv("DATABRICKS_APP_PORT", "8000")))
     bootstrap = commands.add_parser(
-        "bootstrap-uc", help="Create durable Unity Catalog mirror tables"
+        "bootstrap-uc", help="Create the Unity Catalog prompt management tables"
     )
     bootstrap.add_argument("--profile", required=True)
     bootstrap.add_argument("--warehouse-id", required=True)
@@ -27,10 +27,10 @@ def main() -> None:
 
         uvicorn.run("databricks_prompt_management.server:app", host=args.host, port=args.port)
         return
-    from databricks_prompt_management.uc_mirror import bootstrap_uc
+    from databricks_prompt_management.repository import bootstrap_uc
 
     bootstrap_uc(args.catalog, args.schema, args.warehouse_id, args.profile)
-    print(f"Created {args.catalog}.{args.schema}.approved_prompt_versions and audit_events")
+    print(f"Created {args.catalog}.{args.schema}.prompt_versions and governance_events")
 
 
 if __name__ == "__main__":
